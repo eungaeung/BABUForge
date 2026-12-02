@@ -1,21 +1,17 @@
-// Publishes a built version to the public repository with the GitHub CLI.
+// Publishes a built version to this repository's GitHub Releases with the GitHub CLI.
 // Run after `electron-builder --publish never` (npm run release does both).
 //
-// 1. scripts/sync-public.mjs copies the public part of the code into the public repository's folder,
-//    commits "Release <version>" there and pushes it.
-// 2. The installer, its blockmap and latest.yml go to a GitHub Release "v<version>" of the public
-//    repository, tagged at that commit. Installed apps read latest.yml from there (electron-builder.yml
-//    `publish`) without a token.
-// 3. The same files also go to each BRIDGE repository: versions up to 0.3.0 look for updates there.
-//    Once they update, the new app looks in the public repository instead.
+// 1. The installer, its blockmap and latest.yml go to a GitHub Release "v<version>" of this repository,
+//    tagged at the commit they were built from. That commit must be committed and pushed first.
+//    Installed apps read latest.yml from there (electron-builder.yml `publish`) without a token.
+// 2. The same files also go to each BRIDGE repository: versions up to 0.3.0 look for updates there.
+//    Once they update, the new app looks in this repository instead.
 //
-// electron-builder's own GitHub publisher tags this private repository's commit, which does not exist
-// in the public repository, so gh is used instead.
 // The release notes are the "## <version>" part of CHANGELOG.md; the app shows them when it has
 // downloaded the update.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** Older release repositories that installed apps may still read. */
@@ -48,10 +44,12 @@ const gh = existsSync('C:/Program Files/GitHub CLI/gh.exe') ? 'C:/Program Files/
 const tag = `v${version}`
 const run = (args) => execFileSync(gh, args, { stdio: 'inherit' })
 
-// The code first, so the release's tag points at the code it was built from.
-execFileSync(process.execPath, [join(root, 'scripts', 'sync-public.mjs'), '--commit', `Release ${version}`, '--push'], { stdio: 'inherit' })
-const publicDir = resolve(process.env.BABU_PUBLIC_DIR ?? join(root, '.public'))
-const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: publicDir, encoding: 'utf8' }).trim()
+// The release's tag must point at the code the installer was built from, and GitHub must have it.
+const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+if (git(['status', '--porcelain', '--untracked-files=no'])) throw new Error('uncommitted changes; commit them, build again, then publish')
+const commit = git(['rev-parse', 'HEAD'])
+git(['fetch', '-q', 'origin'])
+if (!git(['branch', '-r', '--contains', commit]).includes('origin/')) throw new Error(`commit ${commit.slice(0, 7)} is not on GitHub yet; push it first`)
 
 function publish(target, at) {
   let exists = true

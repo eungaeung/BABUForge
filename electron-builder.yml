@@ -38,10 +38,9 @@ nsis:
   artifactName: ${productName}-Setup-${version}.${ext}
   # Settings, the image library and the upscaler stay when the app is removed or updated.
   deleteAppDataOnUninstall: false
-# Auto update: the app looks for new versions in this GitHub repository's Releases.
-# eungaeung/BABUForge is the public, GPL-3.0 repository. Its code is synced from the private
-# development repository by scripts/sync-public.mjs, and the app reads its releases without a token.
-# Versions up to 0.3.0 read eungaeung/BABUForge-releases instead; publish-release.mjs updates both.
+# Auto update: the app looks for new versions in this GitHub repository's Releases (public, so it
+# reads them without a token). Versions up to 0.3.0 read eungaeung/BABUForge-releases instead;
+# publish-release.mjs updates both.
 # Publish a release with: npm run release (needs the GitHub CLI logged in as eungaeung).
 publish:
   provider: github
