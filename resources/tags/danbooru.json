@@ -1,0 +1,9 @@
+{
+  "source": "danbooru.donmai.us tags.json + tag_aliases.json (public API)",
+  "pulled": "2026-11-28",
+  "minPostCount": 20,
+  "deprecatedRemoved": true,
+  "tags": 226022,
+  "aliases": 28835,
+  "bytes": 5526069
+}

@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+*.log
+.vite/
+# local run data
+.devdata/
+# personal NAIS3 backups (private data)
+feature-inventory/*backup*.json
+# backups made by Settings › 백업 in the app (private data)
+BABUForge-백업-*.zip
+# working folder of the public repository (scripts/sync-public.mjs)
+/.public/

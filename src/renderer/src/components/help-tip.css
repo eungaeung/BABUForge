@@ -1,0 +1,61 @@
+/* Help for what the mouse rests on. Above everything, and never in the way of the mouse. */
+.help-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  visibility: hidden;
+  box-sizing: border-box;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  white-space: pre-line;
+  pointer-events: none;
+  user-select: none;
+}
+
+.help-tip.plain {
+  padding: 5px 9px;
+  border-left-width: 1px;
+}
+
+.help-tip strong {
+  display: block;
+  color: var(--accent-fg);
+  font-size: 13px;
+}
+
+.help-tip p {
+  margin: 2px 0 0;
+}
+
+.help-tip ul {
+  margin: 6px 0 0;
+  padding: 6px 0 0 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  white-space: normal;
+}
+
+.help-tip li + li {
+  margin-top: 2px;
+}
+
+.help-tip-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--muted);
+  white-space: normal;
+}

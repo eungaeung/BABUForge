@@ -1,0 +1,50 @@
+# Windows installer for BABUForge. Build with: npm run dist
+appId: app.babuforge.desktop
+productName: BABUForge
+copyright: Copyright © 2026 eungaeung. Licensed under GPL-3.0-or-later.
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+# Bundled data (tokenizers, tag list, notices) sits next to the app: process.resourcesPath/resources.
+extraResources:
+  - from: resources
+    to: resources
+# The GPL text goes next to BABUForge.exe in the install folder.
+extraFiles:
+  - from: LICENSE
+    to: LICENSE.txt
+# sharp loads native binaries, which cannot run from inside the asar archive.
+asarUnpack:
+  - '**/node_modules/sharp/**'
+  - '**/node_modules/@img/**'
+# No native modules need rebuilding: sharp ships prebuilt N-API binaries, SQLite is node:sqlite.
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: BABUForge
+  artifactName: ${productName}-Setup-${version}.${ext}
+  # Settings, the image library and the upscaler stay when the app is removed or updated.
+  deleteAppDataOnUninstall: false
+# Auto update: the app looks for new versions in this GitHub repository's Releases.
+# eungaeung/BABUForge is the public, GPL-3.0 repository. Its code is synced from the private
+# development repository by scripts/sync-public.mjs, and the app reads its releases without a token.
+# Versions up to 0.3.0 read eungaeung/BABUForge-releases instead; publish-release.mjs updates both.
+# Publish a release with: npm run release (needs the GitHub CLI logged in as eungaeung).
+publish:
+  provider: github
+  owner: eungaeung
+  repo: BABUForge
+  releaseType: release

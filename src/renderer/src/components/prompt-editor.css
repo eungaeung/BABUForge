@@ -1,0 +1,186 @@
+.pe {
+  position: relative;
+  width: 100%;
+}
+
+/* `.pe` in front: rules such as `.item-editor textarea` must not give the textarea another
+   font or size than the color layer, or the two wrap at different places. */
+.pe .pe-layer,
+.pe .pe-input {
+  font-family: Consolas, 'D2Coding', 'Malgun Gothic', monospace;
+  font-size: var(--prompt-font, 13px);
+  line-height: 1.5;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+  tab-size: 4;
+  /* Both layers keep room for the scrollbar, so text wraps at the same place whether or not
+     the textarea is scrolling. Without this the color layer drifts once the text gets long. */
+  scrollbar-gutter: stable;
+}
+
+.pe-layer {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.pe-input {
+  position: relative;
+  display: block;
+  width: 100%;
+  resize: vertical;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  border-color: var(--border);
+  overflow-y: auto;
+}
+
+.pe-input::placeholder {
+  color: var(--muted);
+}
+
+.pe-input::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: transparent;
+}
+
+.pe-comment {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  border-radius: 3px;
+}
+
+.pe-fragment {
+  color: #2f9e57;
+  /* No bold: a bolder fallback font (Korean) would be wider than the textarea text. */
+  background: color-mix(in srgb, #2f9e57 12%, transparent);
+  border-radius: 3px;
+}
+
+.pe-dup {
+  opacity: 0.45;
+  text-decoration: underline dotted;
+}
+
+.pe-syntax {
+  opacity: 0.75;
+}
+
+/* Autocomplete */
+.pe-suggest {
+  position: fixed;
+  z-index: 200;
+  width: 380px;
+  max-height: 252px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+  font-family: Consolas, 'D2Coding', 'Malgun Gothic', monospace;
+  font-size: 12.5px;
+}
+
+.pe-suggest.above {
+  transform: translateY(-100%);
+}
+
+.pe-suggest li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.pe-suggest li.active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.pe-s-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pe-s-alias {
+  color: var(--muted);
+}
+
+.pe-s-meta {
+  flex: none;
+  max-width: 130px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Danbooru categories: artist, copyright, character, meta. */
+.pe-s-name.cat-1 {
+  color: #d9534f;
+}
+
+.pe-s-name.cat-3 {
+  color: #a35bd6;
+}
+
+.pe-s-name.cat-4 {
+  color: #2f9e57;
+}
+
+.pe-s-name.cat-5 {
+  color: #d08a1c;
+}
+
+/* Category chip in the suggestion list (일반 · 작가 · 작품 · 캐릭터 · 메타). */
+.pe-s-cat {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 16px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 15%, transparent);
+}
+
+.pe-s-cat.cat-1 {
+  color: #d9534f;
+  background: color-mix(in srgb, #d9534f 15%, transparent);
+}
+
+.pe-s-cat.cat-3 {
+  color: #a35bd6;
+  background: color-mix(in srgb, #a35bd6 15%, transparent);
+}
+
+.pe-s-cat.cat-4 {
+  color: #2f9e57;
+  background: color-mix(in srgb, #2f9e57 15%, transparent);
+}
+
+.pe-s-cat.cat-5 {
+  color: #d08a1c;
+  background: color-mix(in srgb, #d08a1c 15%, transparent);
+}
+
+.pe-s-count {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
