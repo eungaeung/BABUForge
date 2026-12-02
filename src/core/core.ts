@@ -87,6 +87,8 @@ export interface Core {
   /** The built-in Main folder (used when no other folder is chosen as the save target). */
   defaultMainDir(): string
   sceneRoot(): string
+  /** The scene folder used when the setting is empty. */
+  defaultSceneRoot(): string
   close(): void
 }
 
@@ -337,6 +339,7 @@ export function createCore(opts: CoreOptions): Core {
     saveDir,
     externalDir: () => join(opts.picturesDir, 'BABUForge', 'external'),
     defaultMainDir: () => join(opts.picturesDir, 'BABUForge', 'basic'),
+    defaultSceneRoot: () => join(opts.picturesDir, 'BABUForge', 'scenes'),
     editor: undefined as unknown as Editor,
     undo: undefined as unknown as UndoTrash,
     close(): void {

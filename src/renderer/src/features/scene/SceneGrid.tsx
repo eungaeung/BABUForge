@@ -1,5 +1,5 @@
 import { help, type HelpId } from '../../help/content'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { SceneCard } from '@shared/scenes'
 import { folderPath } from '@shared/tree'
 import { useTree } from '../../components/tree/useTree'
@@ -111,6 +111,13 @@ function ConfirmButton(props: { onConfirm: () => void; disabled?: boolean; helpI
 }
 
 /** Card grid of a preset's scenes, with the preset control bar and selection mode. */
+/**
+ * Where each preset's scene list was scrolled to and what "씬 찾기" held. The list closes while a
+ * scene is open, so coming back puts it where it was instead of at the top. Kept until the app
+ * restarts.
+ */
+const listState = new Map<number, { top: number; query: string }>()
+
 export function SceneGrid(p: Props): React.JSX.Element {
   const { presetId, scenes } = p
   const [menu, setMenu] = useState<{ scene: SceneCard; x: number; y: number } | null>(null)
@@ -119,13 +126,36 @@ export function SceneGrid(p: Props): React.JSX.Element {
   const [drop, setDrop] = useState<Drop>(null)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => listState.get(p.presetId)?.query ?? '')
+  const grid = useRef<HTMLDivElement>(null)
   const [setTo, setSetTo] = useState('1')
   const [transfer, setTransfer] = useState<{ scene: SceneCard; move: boolean } | null>(null)
   const [importing, setImporting] = useState<{ data: unknown; name: string } | null>(null)
   // "씬 찾기": cards whose name has the text. Reordering by drag is off while filtering.
   const q = query.trim().toLowerCase()
   const shown = q ? scenes.filter((s) => s.name.toLowerCase().includes(q)) : scenes
+
+  // Back to the remembered position when the list opens (or another preset's list replaces it).
+  useLayoutEffect(() => {
+    const el = grid.current
+    const top = listState.get(presetId)?.top ?? 0
+    setQuery(listState.get(presetId)?.query ?? '')
+    if (!el) return
+    el.scrollTop = top
+    // Cards still being laid out can make the list too short for a moment; try a few frames.
+    let tries = 0
+    let frame = 0
+    const again = (): void => {
+      if (Math.abs(el.scrollTop - top) <= 1 || tries++ > 10) return
+      el.scrollTop = top
+      frame = requestAnimationFrame(again)
+    }
+    frame = requestAnimationFrame(again)
+    return () => cancelAnimationFrame(frame)
+  }, [presetId])
+  const remember = (patch: Partial<{ top: number; query: string }>): void => {
+    listState.set(presetId, { top: 0, query: '', ...listState.get(presetId), ...patch })
+  }
   const run = <T,>(promise: Promise<T>, done?: (v: T) => void): void => {
     promise.then(done, (e: unknown) => p.onError((e as Error).message))
   }
@@ -240,7 +270,10 @@ export function SceneGrid(p: Props): React.JSX.Element {
           />
           <span>한 장씩 돌아가며</span>
         </label>
-        <input {...help('scene.search')} className="search scene-search" placeholder="씬 찾기" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="씬 이름 검색" />
+        <input {...help('scene.search')} className="search scene-search" placeholder="씬 찾기" value={query} onChange={(e) => {
+            setQuery(e.target.value)
+            remember({ query: e.target.value })
+          }} aria-label="씬 이름 검색" />
         <button {...help('scene.select')} className={selecting ? 'seg active' : 'ghost'} onClick={() => (setSelecting((v) => !v), setSelected(new Set()))}>
           씬 선택
         </button>
@@ -336,7 +369,12 @@ export function SceneGrid(p: Props): React.JSX.Element {
         </div>
       )}
 
-      <div className={`scene-grid ratio-${p.ratio}`} style={{ gridTemplateColumns: `repeat(${p.columns}, minmax(0, 1fr))` }}>
+      <div
+        ref={grid}
+        className={`scene-grid ratio-${p.ratio}`}
+        style={{ gridTemplateColumns: `repeat(${p.columns}, minmax(0, 1fr))` }}
+        onScroll={(e) => remember({ top: e.currentTarget.scrollTop })}
+      >
         {shown.map((s) => {
           const isDrop = drop?.id === s.id && dragId !== s.id
           return (

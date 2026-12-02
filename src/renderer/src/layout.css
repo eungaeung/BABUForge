@@ -2954,6 +2954,26 @@ input[type='color'] {
   background: var(--surface);
 }
 
+.scene-root-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.scene-root-dialog p {
+  margin: 0;
+}
+
+.scene-root-path {
+  word-break: break-all;
+}
+
+.scene-root-notes {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* Shortcuts and first start */
 .help-btn {
   margin-right: 6px;
@@ -3419,6 +3439,22 @@ kbd {
 .preset-pop .row.spread > button {
   flex: none;
   white-space: nowrap;
+}
+
+/* Only the preset list scrolls: a long list used to run over the note and the sync button below. */
+.preset-pop {
+  overflow: hidden;
+}
+
+.preset-pop > .tree {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.preset-pop > .search,
+.preset-pop > .row.spread {
+  flex: none;
 }
 
 /* Work going on behind a tab that is not open. */

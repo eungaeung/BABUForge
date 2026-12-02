@@ -2,6 +2,7 @@ import sharp from 'sharp'
 import exifReader from 'exif-reader'
 import { isPng, readPngText, writePngText } from './png-meta'
 import { hasStealthData, wipeStealthData } from '@shared/stealth-meta'
+import { hasTransparency } from './detail-inpaint'
 
 // libvips keeps recently read files open by default. On Windows an open file cannot be deleted
 // or moved, so a thumbnail could block the trash or a picture swap. Keep no files open.
@@ -22,6 +23,8 @@ export interface EncodeOptions {
   quality: number
   /** Embed the text entries (prompt, seed…) in the output. */
   keepMeta: boolean
+  /** WebP: a picture with a transparent background is saved lossless whatever the quality. */
+  transparentLossless?: boolean
 }
 
 export function formatOf(path: string): OutputFormat | null {
@@ -81,7 +84,8 @@ export async function encodeImage(source: Buffer, opts: EncodeOptions, meta: Rec
     return hasMeta ? writePngText(out, meta) : out
   }
   let img = sharp(input)
-  img = opts.format === 'webp' ? img.webp(q >= 100 ? { lossless: true } : { quality: q }) : img.flatten({ background: '#ffffff' }).jpeg({ quality: q, mozjpeg: true })
+  const lossless = q >= 100 || (opts.format === 'webp' && opts.transparentLossless === true && (await hasTransparency(input)))
+  img = opts.format === 'webp' ? img.webp(lossless ? { lossless: true } : { quality: q }) : img.flatten({ background: '#ffffff' }).jpeg({ quality: q, mozjpeg: true })
   if (hasMeta) img = img.withExif({ IFD2: { UserComment: asciiJson(meta) } })
   return img.toBuffer()
 }

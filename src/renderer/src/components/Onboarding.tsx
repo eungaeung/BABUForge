@@ -3,6 +3,7 @@ import { Clapperboard, FolderOpen, House, Paintbrush, Settings, type LucideIcon 
 import type { AccountResponse } from '@shared/api'
 import type { AppSettings } from '@shared/settings'
 import { api, goToTab } from '../api'
+import { SceneFolderField } from '../features/settings/SceneFolderField'
 
 const TOUR: { name: string; icon: LucideIcon; what: string }[] = [
   { name: '메인', icon: House, what: '프롬프트를 적고 이미지를 만듭니다. 캐릭터 · 조각 · 레퍼런스 · 바이브는 왼쪽 아래에서 엽니다.' },
@@ -79,15 +80,7 @@ export function Onboarding({ settings, account, onDone }: { settings: AppSetting
                 </button>
               </div>
             </label>
-            <label className="field">
-              <span>씬 저장 폴더</span>
-              <div className="row">
-                <input value={settings.sceneSaveDir} placeholder="비우면 사진\BABUForge\scenes" onChange={(e) => void api.updateSettings({ sceneSaveDir: e.target.value })} />
-                <button className="ghost" onClick={() => api.pickFolder().then((r) => void (r.path && api.updateSettings({ sceneSaveDir: r.path })))}>
-                  찾기
-                </button>
-              </div>
-            </label>
+            <SceneFolderField value={settings.sceneSaveDir} />
             <p className="muted">나중에 설정과 라이브러리에서 바꿀 수 있습니다.</p>
           </div>
         )}

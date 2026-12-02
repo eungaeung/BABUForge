@@ -10,6 +10,7 @@ import { McpSection } from './McpSection'
 import { UpdateSection } from './UpdateSection'
 import { ImageMenuSection } from './ImageMenuSection'
 import { ShortcutSection } from './ShortcutSection'
+import { SceneFolderField } from './SceneFolderField'
 import { openOnboarding } from '../../components/Onboarding'
 
 interface Props {
@@ -317,18 +318,27 @@ export function SettingsPage({ settings, account }: Props): React.JSX.Element {
               <input type="range" min={50} max={100} value={settings.saveQuality} onChange={(e) => update({ saveQuality: Number(e.target.value) })} />
             </label>
           )}
+          {settings.saveFormat === 'webp' && settings.saveQuality < 100 && (
+            <label {...help('set.webpTransparent')} className="field">
+              <span>투명 배경 이미지</span>
+              <select value={settings.webpTransparentLossless ? 'lossless' : 'lossy'} onChange={(e) => update({ webpTransparentLossless: e.target.value === 'lossless' })}>
+                <option value="lossless">무손실로 저장 (추천)</option>
+                <option value="lossy">위 품질로 손실 저장</option>
+              </select>
+              <small className="muted">
+                {settings.webpTransparentLossless
+                  ? '투명한 부분이 있는 이미지만 무손실 WebP로 저장합니다. 일반 이미지보다 크지만 PNG보다는 작고, 인페인트해도 가장자리가 깨끗합니다.'
+                  : '용량은 줄지만, 이 이미지로 인페인트하면 투명한 가장자리에 색 노이즈가 생길 수 있습니다.'}
+              </small>
+            </label>
+          )}
           <label {...help('set.exportMeta')} className="field check">
             <input type="checkbox" checked={settings.exportKeepMeta} onChange={(e) => update({ exportKeepMeta: e.target.checked })} />
             <span>내보낼 때 메타데이터(프롬프트·설정) 유지 — "다른 이름으로 저장", zip 저장에 적용</span>
           </label>
-          <label {...help('set.sceneDir')} className="field">
-            <span>씬 저장 폴더</span>
-            <input
-              value={settings.sceneSaveDir}
-              placeholder="비우면 사진\BABUForge\scenes"
-              onChange={(e) => update({ sceneSaveDir: e.target.value })}
-            />
-          </label>
+          <div {...help('set.sceneDir')}>
+            <SceneFolderField value={settings.sceneSaveDir} />
+          </div>
         </section>
         <div id="set-mcp">
           <McpSection settings={settings} onSettings={update} />

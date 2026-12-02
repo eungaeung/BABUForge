@@ -357,8 +357,15 @@ export const HELP = entries({
   'set.basicDir': { title: '기본 저장 폴더', text: '메인에서 만든 이미지를 저장할 폴더입니다. 그 안에 날짜별 폴더를 만듭니다. 비우면 사진 폴더에 저장합니다.' },
   'set.saveFormat': { title: '저장 형식', text: 'PNG는 NovelAI가 준 원본 그대로이고, WebP는 용량이 작습니다. 둘 다 프롬프트 정보가 남습니다.' },
   'set.saveQuality': { title: 'WebP 품질', text: '높을수록 깨끗하고 파일이 커집니다. 100이면 무손실입니다.' },
+  'set.webpTransparent': {
+    title: '투명 배경 이미지',
+    text: '투명한 곳이 있는 이미지의 WebP 저장 방식입니다. 손실은 용량이 작지만 인페인트할 때 가장자리에 노이즈가 생길 수 있습니다. 무손실도 PNG보다는 작습니다.'
+  },
   'set.exportMeta': { title: '내보낼 때 메타데이터 유지', text: '끄면 "다른 이름으로 저장"과 zip 저장을 할 때 프롬프트 정보를 지웁니다. 앱에 저장된 원본은 그대로입니다.' },
-  'set.sceneDir': { title: '씬 저장 폴더', text: '씬 이미지를 저장할 폴더입니다. 그 안에 프리셋과 씬 이름으로 폴더를 만듭니다.' },
+  'set.sceneDir': {
+    title: '씬 저장 폴더',
+    text: '씬 이미지 폴더입니다. 안에 프리셋·씬 이름으로 폴더를 만듭니다. 바꿀 때 기존 씬도 옮길지 고르고, 같은 구조의 기존 폴더를 고르면 그 안의 이미지도 씬에 들어옵니다.'
+  },
   'set.mcpOn': { title: 'MCP 켜기', text: 'Claude 같은 AI 도구가 이 앱으로 이미지를 만들 수 있게 합니다. 이 PC 안에서만 연결됩니다.' },
   'set.mcpPort': { title: '포트', text: 'AI 도구가 연결할 번호입니다. 다른 프로그램과 겹칠 때만 바꾸세요. 바꾸면 AI 도구의 설정도 바꿔야 합니다.' },
   'set.mcpPaid': { title: '유료 생성 허용', text: '켜면 AI 도구가 Anlas를 쓰는 생성도 할 수 있습니다. 끄면 무료 생성만 됩니다.' },

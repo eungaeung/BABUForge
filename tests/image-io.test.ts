@@ -34,6 +34,35 @@ describe('image io', () => {
     expect((await sharp(lossless).raw().toBuffer()).equals(await sharp(big).removeAlpha().raw().toBuffer())).toBe(true)
   })
 
+  it('saves a transparent picture as lossless WebP when asked, an opaque one at the quality', async () => {
+    // Half clear, with colour noise hidden under the clear half (what lossy WebP smears).
+    const w = 64
+    const raw = Buffer.alloc(w * w * 4)
+    for (let i = 0; i < w * w; i++) {
+      raw[i * 4] = (i * 37) % 256
+      raw[i * 4 + 1] = (i * 91) % 256
+      raw[i * 4 + 2] = (i * 13) % 256
+      raw[i * 4 + 3] = i % w < w / 2 ? 0 : 255
+    }
+    const clear = await sharp(raw, { raw: { width: w, height: w, channels: 4 } }).png().toBuffer()
+    const pixels = async (b: Buffer): Promise<Buffer> => sharp(b).ensureAlpha().raw().toBuffer()
+    const kept = await encodeImage(clear, { format: 'webp', quality: 80, keepMeta: false, transparentLossless: true })
+    const lossy = await encodeImage(clear, { format: 'webp', quality: 80, keepMeta: false, transparentLossless: false })
+    // Lossless keeps every visible pixel and the alpha exactly.
+    const a = await pixels(kept)
+    const src = await pixels(clear)
+    for (let i = 0; i < w * w; i++) {
+      expect(a[i * 4 + 3]).toBe(src[i * 4 + 3])
+      if (src[i * 4 + 3] === 255) expect([a[i * 4], a[i * 4 + 1], a[i * 4 + 2]]).toEqual([src[i * 4], src[i * 4 + 1], src[i * 4 + 2]])
+    }
+    expect((await pixels(lossy)).equals(src)).toBe(false)
+
+    const opaque = await sharp(raw, { raw: { width: w, height: w, channels: 4 } }).removeAlpha().png().toBuffer()
+    const o1 = await encodeImage(opaque, { format: 'webp', quality: 80, keepMeta: false, transparentLossless: true })
+    const o2 = await encodeImage(opaque, { format: 'webp', quality: 80, keepMeta: false })
+    expect(o1.equals(o2)).toBe(true)
+  })
+
   it('reads a NovelAI-style WebP whose UserComment is the Comment JSON itself', async () => {
     const webp = await sharp(await samplePng())
       .webp()

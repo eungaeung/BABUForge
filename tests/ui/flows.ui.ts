@@ -191,6 +191,42 @@ describe('scenes', () => {
     await app.page.keyboard.press('Escape')
     await viewer.waitFor({ state: 'detached' })
   })
+
+  it('comes back to the list where it was scrolled, with the search kept', async () => {
+    await open().getByRole('button', { name: '‹ 씬 목록' }).click()
+    const tree = await app.api<{ items: { id: number; name: string }[] }>('GET', '/api/tree/scene_preset')
+    const presetId = tree.items.find((p) => p.name === '테스트 프리셋')!.id
+    for (let n = 3; n <= 40; n++) await app.api('POST', '/api/scenes', { presetId, name: `씬 ${n}` })
+    await open().getByRole('button', { name: '씬 40 열기' }).waitFor()
+    const grid = open().locator('.scene-grid')
+    await grid.evaluate((el) => (el.scrollTop = el.scrollHeight))
+    const top = await grid.evaluate((el) => el.scrollTop)
+    expect(top).toBeGreaterThan(200)
+    await open().getByRole('button', { name: '씬 39 열기' }).click()
+    await open().getByRole('button', { name: '‹ 씬 목록' }).click()
+    await expect.poll(() => grid.evaluate((el) => el.scrollTop)).toBe(top)
+
+    await open().getByRole('textbox', { name: '씬 이름 검색' }).fill('씬 3')
+    await open().getByRole('button', { name: '씬 33 열기' }).click()
+    await open().getByRole('button', { name: '‹ 씬 목록' }).click()
+    expect(await open().getByRole('textbox', { name: '씬 이름 검색' }).inputValue()).toBe('씬 3')
+    await open().getByRole('textbox', { name: '씬 이름 검색' }).fill('')
+  })
+
+  it('scrolls a long preset list inside the picker, clear of the sync button', async () => {
+    for (let n = 1; n <= 30; n++) await app.api('POST', '/api/scene-presets', { folderId: null, name: `긴 목록 ${n}` })
+    await open().locator('.preset-crumb').click()
+    const pop = open().locator('.preset-pop')
+    await pop.getByText('긴 목록 30').waitFor({ state: 'attached' })
+    const list = await pop.locator('> .tree').boundingBox()
+    const foot = await pop.locator('> .row.spread').boundingBox()
+    const button = await pop.getByRole('button', { name: '모든 프리셋 동기화' }).boundingBox()
+    const box = await pop.boundingBox()
+    expect(list!.y + list!.height).toBeLessThanOrEqual(foot!.y)
+    expect(button!.y + button!.height).toBeLessThanOrEqual(box!.y + box!.height)
+    expect(await pop.locator('> .tree').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    await open().locator('.preset-crumb').click()
+  })
 })
 
 describe('editor', () => {

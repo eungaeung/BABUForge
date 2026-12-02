@@ -1,5 +1,6 @@
 import type { Hono } from 'hono'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
 import { imageSize } from './image-io'
 import { fitResolution } from '@shared/nai/resolution'
 import type { Core } from './core'
@@ -7,6 +8,7 @@ import { TreeError } from './tree-repo'
 import { presetKey } from './scenes'
 import { snapshotWorkspace } from './workspace'
 import { PresetWatcher, syncPreset, type SyncResult } from './scene-sync'
+import { effectiveSceneRoot, moveScenesToRoot, previewSceneRoot } from './scene-root'
 import { bulkImages, exportPreset, importPreset, zipSceneImages, type BulkAction, type ImportMode } from './scene-tools'
 
 const syncMessage = (r: SyncResult): string =>
@@ -56,6 +58,61 @@ export function sceneRoutes(app: Hono, core: Core): void {
       changed(p.id)
     }
     return c.json({ ...total, message: `프리셋 ${presets.length}개 ${syncMessage(total)}` })
+  })
+
+  // ---------- scene save folder ----------
+
+  const rootFrom = (v: unknown): { setting: string; root: string } | string => {
+    const setting = typeof v === 'string' ? v.trim() : ''
+    if (setting && !isAbsolute(setting)) return '전체 경로를 입력하세요 (예: D:\그림\씬)'
+    return { setting, root: effectiveSceneRoot(setting, core.defaultSceneRoot()) }
+  }
+
+  /** What changing the scene save folder to `path` would do (counts for the dialog). */
+  app.post('/api/scene-root/preview', async (c) => {
+    const b = (await c.req.json().catch(() => ({}))) as { path?: unknown }
+    const r = rootFrom(b.path)
+    if (typeof r === 'string') return c.json({ error: r }, 400)
+    return c.json(previewSceneRoot(core.db, scenes, r.root))
+  })
+
+  /**
+   * Changes the scene save folder. With `move`, existing scenes follow: their folders move (or merge
+   * into folders already there) and every preset is synced so images already in the new folders
+   * join their scenes. Without it, only scenes made from now on use the new folder.
+   */
+  app.post('/api/scene-root/apply', async (c) => {
+    const b = (await c.req.json().catch(() => ({}))) as { path?: unknown; move?: unknown }
+    const r = rootFrom(b.path)
+    if (typeof r === 'string') return c.json({ error: r }, 400)
+    const move = b.move === true
+    if (move && core.queue.list().some((j) => j.sceneId !== undefined && (j.status === 'pending' || j.status === 'running'))) {
+      return c.json({ error: '씬 생성이 대기 중이거나 진행 중입니다. 끝나거나 취소한 뒤에 옮기세요.' }, 409)
+    }
+    const oldRoot = core.sceneRoot()
+    const settings = core.settings.update({ sceneSaveDir: r.setting })
+    core.events.emit({ type: 'settings', settings })
+    if (!move) return c.json({ message: '이제부터 만드는 씬은 새 폴더에 저장됩니다. 기존 씬은 지금 폴더에 그대로 저장됩니다.' })
+
+    const moved = moveScenesToRoot(core.db, scenes, r.root, oldRoot)
+    scenes.ensureDirs()
+    const total: SyncResult = { added: 0, removed: 0, moved: 0 }
+    for (const p of core.trees.scene_preset.data().items) {
+      const s = await syncPreset(core, p.id)
+      total.added += s.added
+      total.removed += s.removed
+      total.moved += s.moved
+    }
+    changed()
+    const count = moved.moved + moved.merged
+    const parts = [
+      count
+        ? `씬 ${count}개를 새 폴더로 옮겼습니다 (이미지 ${moved.files}장${moved.merged ? ` · 이미 있던 폴더와 합친 씬 ${moved.merged}개` : ''})`
+        : '씬 저장 폴더를 바꿨습니다'
+    ]
+    if (total.added) parts.push(`새 폴더에 있던 이미지 ${total.added}장을 씬에 넣었습니다`)
+    if (moved.failed.length) parts.push(`옮기지 못한 씬 ${moved.failed.length}개는 원래 폴더에 남았습니다: ${moved.failed.slice(0, 3).join(' / ')}${moved.failed.length > 3 ? ' …' : ''}`)
+    return c.json({ message: parts.join('. ') + '.', failed: moved.failed.length })
   })
 
   app.post('/api/scene-presets/:id/export', async (c) => {

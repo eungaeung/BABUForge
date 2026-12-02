@@ -256,8 +256,13 @@ export class ScenesRepo {
 
   /** Where every folder, preset and scene of the tree belongs on disk right now. */
   paths(): Map<string, string> {
+    return this.pathsAt(this.root())
+  }
+
+  /** The same, under another save root (for changing the scene save folder). */
+  pathsAt(root: string): Map<string, string> {
     const scenes = this.db.prepare('SELECT id, preset_id, name FROM scenes').all() as { id: number; preset_id: number; name: string }[]
-    return computeScenePaths(this.root(), this.tree.data(), scenes)
+    return computeScenePaths(root, this.tree.data(), scenes)
   }
 
   /** Folder the scene's images should be in, from the current tree and names. */
@@ -286,7 +291,14 @@ export class ScenesRepo {
         if (p) set.run(p, r.id)
       }
     })
-    for (const p of paths.values()) {
+    // A scene that stays in a folder under an older save root gets no empty twin under this one.
+    const elsewhere = new Set(
+      (this.db.prepare('SELECT id, dir FROM scenes WHERE dir IS NOT NULL').all() as { id: number; dir: string }[])
+        .filter((r) => paths.get(`s:${r.id}`)?.toLowerCase() !== r.dir.toLowerCase())
+        .map((r) => `s:${r.id}`)
+    )
+    for (const [key, p] of paths) {
+      if (elsewhere.has(key)) continue
       try {
         mkdirSync(p, { recursive: true })
       } catch {

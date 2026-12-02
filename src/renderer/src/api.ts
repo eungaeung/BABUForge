@@ -163,6 +163,15 @@ export const api = {
   /** New preset in `folderId`, or over / after the preset `presetId`. */
   importPreset: (data: unknown, folderId: number | null, into?: { mode: 'replace' | 'append'; presetId: number }) =>
     request<{ presetId: number }>('POST', '/api/scene-presets/import', { data, folderId, ...(into ?? {}) }),
+  /** What changing the scene save folder to `path` ('' = default) would do. */
+  sceneRootPreview: (path: string) =>
+    request<{ root: string; scenes: number; elsewhere: number; filesToMove: number; existingFolders: number; existingImages: number }>(
+      'POST',
+      '/api/scene-root/preview',
+      { path }
+    ),
+  /** Changes the scene save folder; with `move` existing scenes follow. */
+  applySceneRoot: (path: string, move: boolean) => request<{ message: string; failed?: number }>('POST', '/api/scene-root/apply', { path, move }),
   syncAllPresets: () => request<{ added: number; removed: number; moved: number; message: string }>('POST', '/api/scene-presets/sync-all'),
   setReservations: (presetId: number, count: number, sceneIds?: number[]) =>
     request<{ ok: true }>('POST', `/api/scene-presets/${presetId}/set-reservations`, { count, ...(sceneIds ? { sceneIds } : {}) }),

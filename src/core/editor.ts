@@ -390,7 +390,8 @@ export class Editor {
       }
     }
     const format: OutputFormat = o.format === 'original' ? (formatOf(job.path) ?? 'png') : o.format
-    const data = await encodeImage(pixels, { format, quality: o.quality, keepMeta: o.keepMeta }, meta)
+    const transparentLossless = this.core.settings.get().webpTransparentLossless
+    const data = await encodeImage(pixels, { format, quality: o.quality, keepMeta: o.keepMeta, transparentLossless }, meta)
 
     const dir = o.outputMode === 'folder' ? o.outputDir : dirname(job.path)
     const stem = basename(job.path, extname(job.path)) + o.suffix.replaceAll('{scale}', String(o.scale))

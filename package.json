@@ -1,7 +1,7 @@
 {
   "name": "babuforge",
   "productName": "BABUForge",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "NovelAI image generation workbench",
   "license": "GPL-3.0-or-later",
@@ -49,6 +49,5 @@
     "typescript": "~5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
-  },
-  "author": "BABUForge"
+  }
 }

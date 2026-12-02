@@ -587,7 +587,7 @@ export class GenerationQueue {
         let file: Uint8Array = image
         let ext = '.png'
         if (s.saveFormat === 'webp') {
-          file = await encodeImage(Buffer.from(image), { format: 'webp', quality: s.saveQuality, keepMeta: true }, readPngText(png))
+          file = await encodeImage(Buffer.from(image), { format: 'webp', quality: s.saveQuality, keepMeta: true, transparentLossless: s.webpTransparentLossless }, readPngText(png))
           ext = '.webp'
         }
         // Scene images go straight into the scene folder; others into a dated subfolder.

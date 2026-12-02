@@ -552,7 +552,8 @@ export function galleryRoutes(app: Hono, core: Core): (path: string) => boolean 
   const saveEdited = async (source: string, painted: Buffer, opts: EditorOptions, suffix: string): Promise<string> => {
     const meta = await readImageText(readFileSync(source))
     const format = opts.format === 'original' ? (formatOf(source) ?? 'png') : opts.format
-    const data = await encodeImage(painted, { format, quality: opts.quality, keepMeta: opts.keepMeta }, meta)
+    const transparentLossless = core.settings.get().webpTransparentLossless
+    const data = await encodeImage(painted, { format, quality: opts.quality, keepMeta: opts.keepMeta, transparentLossless }, meta)
     const dir = opts.outputMode === 'folder' ? opts.outputDir : dirname(source)
     const stem = source.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, '') + suffix
     const path = writeUnique(dir, stem, EXT[format], data)
