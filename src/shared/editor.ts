@@ -38,7 +38,11 @@ export const UPSCALE_MODELS: { id: UpscaleModel; label: string; scales: number[]
   { id: 'ultrasharp-4x', label: 'UltraSharp', scales: [4], fit: 'both', note: '아주 선명하게. 노이즈도 함께 강해질 수 있습니다', extra: { mb: 33, license: 'CC BY-NC-SA 4.0 (비상업)' } }
 ]
 
-export type EditorTool = 'upscale' | 'convert'
+/** upscale: Real-ESRGAN · rembg: background removal · convert: re-encode only. */
+export type EditorTool = 'upscale' | 'rembg' | 'convert'
+
+/** Default text added to result names, per tool. */
+export const TOOL_SUFFIX: Record<EditorTool, string> = { upscale: '_x{scale}', rembg: '_nobg', convert: '' }
 export type FormatChoice = 'original' | 'png' | 'webp' | 'jpeg'
 
 export interface EditorOptions {
@@ -97,8 +101,19 @@ export interface EngineStatus {
   platformOk: boolean
 }
 
+/** The background removal model, fetched on request. */
+export interface RembgStatus {
+  installed: boolean
+  installing: boolean
+  progress: number | null
+  error: string | null
+  /** Where the model runs once loaded: the GPU (DirectML) or the CPU. */
+  device: 'gpu' | 'cpu' | null
+}
+
 export interface EditorStatus {
   engine: EngineStatus
+  rembg: RembgStatus
   /** Extra models present in the engine's model folder. */
   models: UpscaleModel[]
   /** Extra model being downloaded, with percent. */

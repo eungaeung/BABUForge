@@ -349,7 +349,7 @@ export function createCore(opts: CoreOptions): Core {
       db.close()
     }
   }
-  core.editor = new Editor(core, join(opts.dataDir, 'upscaler'))
+  core.editor = new Editor(core, join(opts.dataDir, 'upscaler'), join(opts.dataDir, 'rembg'))
   core.undo = new UndoTrash({
     dir: join(opts.dataDir, 'undo-trash'),
     images,

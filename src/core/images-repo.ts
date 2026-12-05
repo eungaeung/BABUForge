@@ -59,11 +59,19 @@ const like = (t: string): string => `%${t.replace(/[\\%_]/g, (m) => `\\${m}`)}%`
 export class ImagesRepo {
   constructor(private readonly db: Db) {}
 
-  insert(rec: Omit<ImageRecord, 'id' | 'favorite' | 'sceneId'> & { payload?: string; sceneId?: number | null; requestHash?: string }): ImageRecord {
+  insert(
+    rec: Omit<ImageRecord, 'id' | 'favorite' | 'sceneId'> & {
+      payload?: string
+      sceneId?: number | null
+      requestHash?: string
+      /** Text entries kept here because the file was saved without them. */
+      meta?: Record<string, string>
+    }
+  ): ImageRecord {
     const result = this.db
       .prepare(
-        `INSERT INTO images (path, source, created_at, model, seed, width, height, params, payload, scene_id, request_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO images (path, source, created_at, model, seed, width, height, params, payload, scene_id, request_hash, meta)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         rec.path,
@@ -76,9 +84,21 @@ export class ImagesRepo {
         rec.params ? JSON.stringify(rec.params) : null,
         rec.payload ?? null,
         rec.sceneId ?? null,
-        rec.requestHash ?? null
+        rec.requestHash ?? null,
+        rec.meta ? JSON.stringify(rec.meta) : null
       )
     return this.get(Number(result.lastInsertRowid))!
+  }
+
+  /** The generation text kept for an image whose file was saved without it, if any. */
+  storedMeta(id: number): Record<string, string> | null {
+    const row = this.db.prepare('SELECT meta FROM images WHERE id = ?').get(id) as { meta: string | null } | undefined
+    if (!row?.meta) return null
+    try {
+      return JSON.parse(row.meta) as Record<string, string>
+    } catch {
+      return null
+    }
   }
 
   get(id: number): ImageRecord | null {

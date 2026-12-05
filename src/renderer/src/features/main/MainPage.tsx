@@ -55,7 +55,7 @@ export function MainPage({ account, settings, active }: Props): React.JSX.Elemen
   const [menu, setMenu] = useState<{ image: ImageRecord; x: number; y: number } | null>(null)
   const [meta, setMeta] = useState<ParsedMetadata | null>(null)
   const [dragOver, setDragOver] = useState(false)
-  const [historyUi, setHistoryUi] = useLocal<{ all: boolean; fav?: boolean; size?: number }>('babu.historyAll', { all: false })
+  const [historyUi, setHistoryUi] = useLocal<{ all: boolean; fav?: boolean; size?: number; folded?: boolean }>('babu.historyAll', { all: false })
   // By default the history shows what was made since the app started.
   const shown = (historyUi.all ? history : history.filter((h) => h.createdAt >= SESSION_START)).filter((h) => !historyUi.fav || h.favorite)
   // Thumbnail width the columns aim for (the slider in the history head).
@@ -260,32 +260,43 @@ export function MainPage({ account, settings, active }: Props): React.JSX.Elemen
             </label>
             <span className="muted">{shown.length}장</span>
           </div>
-          <label {...help('history.size')} className="history-size" title="썸네일 크기">
-            <span aria-hidden>▫</span>
-            <input type="range" min={80} max={260} step={10} value={thumbSize} aria-label="썸네일 크기" onChange={(e) => setHistoryUi((u) => ({ ...u, size: Number(e.target.value) }))} />
-            <span aria-hidden>▢</span>
-          </label>
-          <div className="thumbs" style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.floor((layout.rightW - 20) / thumbSize))}, 1fr)` }}>
-            {shown.length === 0 && (
-              <p className="muted small-note">
-                {historyUi.fav ? '즐겨찾기한 이미지가 없습니다.' : '이번 실행에서 만든 이미지가 아직 없습니다. "전체"를 켜면 예전 이미지도 보입니다.'}
-              </p>
-            )}
-            {shown.map((img) => (
-              <button
-                key={img.id}
-                className={selected?.id === img.id ? 'thumb active' : 'thumb'}
-                draggable
-                onDragStart={(e) => dragImage(e, { imageId: img.id, path: img.path })}
-                onClick={() => setSelected(img)}
-                onContextMenu={imageMenu(img)}
-                title={`${SOURCE_LABEL[img.source]} · ${img.width}×${img.height} · ${img.seed ?? ''}`}
-              >
-                <img src={thumbUrl(img.id, thumbWidth(thumbSize), thumbWidth(Math.round(thumbSize * 1.5)))} alt="" loading="lazy" />
-                {img.source !== 'basic' && <span className="thumb-tag">{SOURCE_LABEL[img.source]}</span>}
-                {img.favorite && <span className="thumb-fav">★</span>}
-              </button>
-            ))}
+          <div className="history-size">
+            <label {...help('history.size')} title="썸네일 크기">
+              <span aria-hidden>▫</span>
+              <input type="range" min={80} max={260} step={10} value={thumbSize} aria-label="썸네일 크기" onChange={(e) => setHistoryUi((u) => ({ ...u, size: Number(e.target.value) }))} />
+              <span aria-hidden>▢</span>
+            </label>
+            <button {...help('history.fold')} className="ghost small-btn" aria-pressed={!!historyUi.folded} onClick={() => setHistoryUi((u) => ({ ...u, folded: !u.folded }))}>
+              {historyUi.folded ? '펼치기' : '접기'}
+            </button>
+          </div>
+          {/* The grid scrolls inside its own box: a grid that is itself the height-limited box squeezes its rows together. */}
+          <div className="thumbs-scroll">
+            <div
+              className={historyUi.folded ? 'thumbs folded' : 'thumbs'}
+              style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.floor((layout.rightW - 20) / thumbSize))}, 1fr)` }}
+            >
+              {shown.length === 0 && (
+                <p className="muted small-note">
+                  {historyUi.fav ? '즐겨찾기한 이미지가 없습니다.' : '이번 실행에서 만든 이미지가 아직 없습니다. "전체"를 켜면 예전 이미지도 보입니다.'}
+                </p>
+              )}
+              {shown.map((img) => (
+                <button
+                  key={img.id}
+                  className={selected?.id === img.id ? 'thumb active' : 'thumb'}
+                  draggable
+                  onDragStart={(e) => dragImage(e, { imageId: img.id, path: img.path })}
+                  onClick={() => setSelected(img)}
+                  onContextMenu={imageMenu(img)}
+                  title={`${SOURCE_LABEL[img.source]} · ${img.width}×${img.height} · ${img.seed ?? ''}`}
+                >
+                  <img src={thumbUrl(img.id, thumbWidth(thumbSize), thumbWidth(Math.round(thumbSize * 1.5)))} alt="" loading="lazy" />
+                  {img.source !== 'basic' && <span className="thumb-tag">{SOURCE_LABEL[img.source]}</span>}
+                  {img.favorite && <span className="thumb-fav">★</span>}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </Wing>

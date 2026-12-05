@@ -33,4 +33,10 @@ The app's interface bundles these, unmodified:
 
 Image work uses [sharp](https://github.com/lovell/sharp) (Apache-2.0, `licenses/Apache-2.0.txt`) and the prebuilt native files of `@img/sharp-win32-x64`, which contain [libvips](https://github.com/libvips/libvips) and the libraries it is built with. libvips is licensed under the GNU Lesser General Public License 3.0 or later (`licenses/LGPL-3.0.txt`, which adds to the GPL text in `LICENSE.txt`). The DLLs sit unmodified in `resources/app.asar.unpacked/node_modules/@img/sharp-win32-x64/lib` and can be replaced with other builds of the same version. Their sources and the versions of the bundled libraries are listed at https://github.com/lovell/sharp-libvips.
 
+## Background removal
+
+The Editor's background removal runs [ONNX Runtime](https://github.com/microsoft/onnxruntime) through the `onnxruntime-node` package, version 1.31.1 (MIT, Copyright (c) Microsoft Corporation, `licenses/MIT-onnxruntime.txt`). Its native files sit unmodified in `resources/app.asar.unpacked/node_modules/onnxruntime-node/bin`. Among them, `DirectML.dll` and `dxcompiler.dll` are Microsoft redistributable files that ship inside that package under Microsoft's own terms for them; the app uses them only to run the model on the graphics card.
+
+The model is not bundled. When the user presses "배경 제거 모델 받기", the app downloads `isnetis.onnx` from [skytnt/anime-seg](https://huggingface.co/skytnt/anime-seg) at revision `493cb60893f47441b26ec4fb9a306bce9e342982` and keeps it only if its SHA-256 is `f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`. It is the ISNet-IS anime segmentation model by SkyTNT ([anime-segmentation](https://github.com/SkyTNT/anime-segmentation)), licensed under Apache-2.0 (`licenses/Apache-2.0.txt`). A `NOTICE.txt` with this source is written next to the downloaded file. Images are processed on the user's PC and are never sent anywhere.
+
 The app itself runs on [Electron](https://www.electronjs.org/) (MIT). Its licence and those of Chromium are in `LICENSE.electron.txt` and `LICENSES.chromium.html` in the install folder.

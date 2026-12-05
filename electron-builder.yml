@@ -9,6 +9,10 @@ files:
   - out/**
   - package.json
   - '!**/*.map'
+  # ONNX Runtime (background removal) ships binaries for every platform; only Windows x64 is needed.
+  - '!**/node_modules/onnxruntime-node/bin/napi-v*/{darwin,linux}/**'
+  - '!**/node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**'
+  - '!**/node_modules/onnxruntime-node/script/**'
 # Bundled data (tokenizers, tag list, notices) sits next to the app: process.resourcesPath/resources.
 extraResources:
   - from: resources
@@ -17,11 +21,12 @@ extraResources:
 extraFiles:
   - from: LICENSE
     to: LICENSE.txt
-# sharp loads native binaries, which cannot run from inside the asar archive.
+# sharp and ONNX Runtime load native binaries, which cannot run from inside the asar archive.
 asarUnpack:
   - '**/node_modules/sharp/**'
   - '**/node_modules/@img/**'
-# No native modules need rebuilding: sharp ships prebuilt N-API binaries, SQLite is node:sqlite.
+  - '**/node_modules/onnxruntime-node/bin/**'
+# No native modules need rebuilding: sharp and ONNX Runtime ship prebuilt N-API binaries, SQLite is node:sqlite.
 npmRebuild: false
 win:
   target:

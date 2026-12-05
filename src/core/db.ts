@@ -241,6 +241,11 @@ const MIGRATIONS: Migration[] = [
       ALTER TABLE images ADD COLUMN request_hash TEXT;
       CREATE INDEX images_request ON images (request_hash);
     `
+  },
+  {
+    // The generation text of an image saved without it ("메타데이터 지우기"), for the in-app viewer.
+    version: 14,
+    up: `ALTER TABLE images ADD COLUMN meta TEXT;`
   }
 ]
 

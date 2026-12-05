@@ -332,6 +332,17 @@ export function SettingsPage({ settings, account }: Props): React.JSX.Element {
               </small>
             </label>
           )}
+          <label {...help('set.stripMeta')} className="field check">
+            <input type="checkbox" checked={settings.stripMetadata} onChange={(e) => update({ stripMetadata: e.target.checked })} />
+            <span>생성한 이미지에서 메타데이터(프롬프트·설정·시드) 지우기</span>
+          </label>
+          {settings.stripMetadata && (
+            <small className="muted">
+              파일에는 생성 정보가 남지 않습니다(PNG 글 정보, WebP EXIF, 알파 채널에 숨긴 정보 모두). 앱의 "메타데이터 보기"는 앱이 따로
+              보관한 정보로 계속 볼 수 있지만, 파일을 다른 곳에 올리거나 NovelAI에 넣으면 프롬프트를 읽을 수 없습니다. 켜기 전에 만든
+              이미지는 바뀌지 않습니다.
+            </small>
+          )}
           <label {...help('set.exportMeta')} className="field check">
             <input type="checkbox" checked={settings.exportKeepMeta} onChange={(e) => update({ exportKeepMeta: e.target.checked })} />
             <span>내보낼 때 메타데이터(프롬프트·설정) 유지 — "다른 이름으로 저장", zip 저장에 적용</span>

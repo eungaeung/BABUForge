@@ -87,6 +87,25 @@ describe('main', () => {
     expect(await thumbs.first().getAttribute('class')).toContain('active')
   })
 
+  it('lists the history without overlap, and folds it on request', async () => {
+    const thumbs = open().locator('.history .thumb')
+    // The first thumbnail and the one under it in the same column.
+    const pair = async (): Promise<{ top: number; height: number; below: number }> => {
+      const boxes = await thumbs.evaluateAll((els) => els.map((e) => ({ x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y, height: e.getBoundingClientRect().height })))
+      const first = boxes[0]!
+      const below = boxes.find((b) => b.x === first.x && b.y > first.y)!
+      return { top: first.y, height: first.height, below: below.y }
+    }
+    const unfolded = await pair()
+    expect(unfolded.below).toBeGreaterThanOrEqual(unfolded.top + unfolded.height)
+    const history = open().locator('.history')
+    await history.getByRole('button', { name: '접기', exact: true }).click()
+    const folded = await pair()
+    expect(folded.below - folded.top).toBeLessThan(folded.height * 0.6)
+    await history.getByRole('button', { name: '펼치기', exact: true }).click()
+    expect((await pair()).below).toBeGreaterThanOrEqual(unfolded.top + unfolded.height)
+  })
+
   it('does not make the same picture twice', async () => {
     await open().getByRole('button', { name: /^› 시드/ }).waitFor()
     await open().getByPlaceholder('랜덤').fill('4242')

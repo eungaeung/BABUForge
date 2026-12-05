@@ -8,7 +8,7 @@ const FORMAT_LABEL: Record<FormatChoice, string> = { original: '원본 형식 �
 export function OutputOptions(props: {
   opts: EditorOptions
   set: (patch: Partial<EditorOptions>) => void
-  mode: 'upscale' | 'convert' | 'paint' | 'director'
+  mode: 'upscale' | 'rembg' | 'convert' | 'paint' | 'director'
   scale: number
   paintSuffix: string
   onPaintSuffix: (v: string) => void
@@ -72,7 +72,7 @@ export function OutputOptions(props: {
         </label>
       ) : (
       <label {...help('out.suffix')} className="field">
-        <span>이름 뒤에 붙일 글자 ({'{scale}'} = 배율)</span>
+        <span>이름 뒤에 붙일 글자{mode === 'upscale' ? ` (${'{scale}'} = 배율)` : ''}</span>
         <input value={opts.suffix} onChange={(e) => set({ suffix: e.target.value })} spellCheck={false} />
         <small className="muted">
           예: 그림{opts.suffix.replaceAll('{scale}', String(scale))}.{opts.format === 'original' ? 'png' : opts.format === 'jpeg' ? 'jpg' : opts.format}. 같은 이름이

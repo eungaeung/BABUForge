@@ -130,6 +130,10 @@ export const HELP = entries({
     keys: ['history.prev', 'history.next']
   },
   'history.size': { title: '썸네일 크기', text: '히스토리에 보이는 이미지의 크기를 바꿉니다.' },
+  'history.fold': {
+    title: '접기 · 펼치기',
+    text: '접으면 썸네일을 위아래로 겹쳐 윗부분만 보여 주고 더 많이 담습니다. 펼치면 한 장씩 온전히 보입니다.'
+  },
 
   // ---------------------------------------------------------------- folders
   'tree.newFolder': { title: '새 폴더', text: '맨 위에 폴더를 만듭니다. 폴더 안에 만들려면 폴더를 우클릭하세요.' },
@@ -207,7 +211,9 @@ export const HELP = entries({
   'images.columns': { title: '한 줄에', text: '한 줄에 몇 장씩 보여 줄지 정합니다. 적을수록 크게 보입니다.' },
 
   // ---------------------------------------------------------------- editor: lists and output
+  'editor.process': { title: '일괄 처리', text: '목록의 이미지를 한꺼번에 업스케일하거나, 배경을 지우거나, 형식을 바꿉니다. 모두 이 PC에서 처리합니다.' },
   'editor.upscale': { title: '업스케일', text: '이 PC의 그래픽카드로 이미지를 크게 키웁니다. Anlas가 들지 않습니다.' },
+  'editor.rembg': { title: '배경 제거', text: '인물만 남기고 배경을 투명하게 만듭니다. 이 PC에서 처리하고 Anlas가 들지 않습니다.' },
   'editor.convert': { title: '형식 변환', text: '크기는 그대로 두고 PNG, WebP, JPEG로 바꿉니다. 메타데이터도 지울 수 있습니다.' },
   'editor.paint': { title: '그림', text: '레이어에 그림을 그리고 문자, 필터, 변형을 넣습니다. 모자이크와 블러도 여기에 있습니다.' },
   'editor.director': { title: '디렉터', text: 'NovelAI의 AI 편집 도구입니다. 배경 제거, 선화, 색칠, 표정 변경 등을 하며 도구마다 비용이 나옵니다.' },
@@ -232,6 +238,7 @@ export const HELP = entries({
   'out.suffix': { title: '이름 뒤에 붙일 글자', text: '원본과 구분하려고 파일 이름 끝에 붙입니다. 업스케일에서는 {scale}이 배율로 바뀝니다. 같은 이름이 있으면 덮어쓰지 않고 번호를 붙입니다.' },
 
   // ---------------------------------------------------------------- editor: upscale, director
+  'rembg.install': { title: '배경 제거 모델 받기', text: '애니 그림용 배경 제거 모델을 한 번만 내려받습니다(약 176MB). 이미지는 밖으로 나가지 않습니다.' },
   'up.engine': { title: '업스케일 엔진 받기', text: 'Real-ESRGAN 엔진을 한 번만 내려받습니다(약 45MB). Vulkan을 지원하는 그래픽카드가 필요합니다.' },
   'up.model': { title: '알고리즘', text: '그림체에 맞는 업스케일 모델을 고릅니다. 고르면 아래에 어떤 그림에 잘 맞는지 나오고, 미리보기로 비교할 수 있습니다.' },
   'up.download': { title: '모델 받기', text: 'Upscayl 저장소에서 이 모델을 내려받습니다. 한 번만 받으면 됩니다.' },
@@ -357,6 +364,10 @@ export const HELP = entries({
   'set.basicDir': { title: '기본 저장 폴더', text: '메인에서 만든 이미지를 저장할 폴더입니다. 그 안에 날짜별 폴더를 만듭니다. 비우면 사진 폴더에 저장합니다.' },
   'set.saveFormat': { title: '저장 형식', text: 'PNG는 NovelAI가 준 원본 그대로이고, WebP는 용량이 작습니다. 둘 다 프롬프트 정보가 남습니다.' },
   'set.saveQuality': { title: 'WebP 품질', text: '높을수록 깨끗하고 파일이 커집니다. 100이면 무손실입니다.' },
+  'set.stripMeta': {
+    title: '메타데이터 지우기',
+    text: '켜면 새로 만든 이미지 파일에 프롬프트·설정·시드를 남기지 않습니다. 앱 안의 메타데이터 보기는 계속 됩니다.'
+  },
   'set.webpTransparent': {
     title: '투명 배경 이미지',
     text: '투명한 곳이 있는 이미지의 WebP 저장 방식입니다. 손실은 용량이 작지만 인페인트할 때 가장자리에 노이즈가 생길 수 있습니다. 무손실도 PNG보다는 작습니다.'

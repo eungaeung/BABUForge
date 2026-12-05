@@ -7,12 +7,14 @@ import JSZip from 'jszip'
 import type { Core } from './core'
 import { EXT, encodeImage, formatOf, imageSize, readImageText, type OutputFormat } from './image-io'
 import { writeUnique } from './storage'
+import { BackgroundRemover } from './rembg'
 import { parseNaiMetadata } from '@shared/nai/metadata'
 import { DEFAULT_EDITOR_OPTIONS, EXTRA_MODEL_BASE, EXTRA_MODEL_SOURCE, UPSCALE_MODELS, type EditorJob, type EditorOptions, type EditorStatus, type UpscaleModel } from '@shared/editor'
 
 /**
  * Editor mode: batch post-processing of image files.
  * - upscale: Real-ESRGAN ncnn-vulkan (BSD-3-Clause) as a separate process, then re-encoded
+ * - rembg: background removal on this PC (see rembg.ts), saved with transparency
  * - convert: re-encode only (format, quality, metadata)
  * Inputs are file paths, so files outside the app's library work too. When a source is an image
  * the app knows, the result is added to the library next to it (same scene).
@@ -27,7 +29,7 @@ export function sanitizeEditorOptions(input: unknown): EditorOptions {
   const o = { ...DEFAULT_EDITOR_OPTIONS, ...(input && typeof input === 'object' ? input : {}) } as EditorOptions
   const model = UPSCALE_MODELS.find((m) => m.id === o.model) ?? UPSCALE_MODELS[0]!
   return {
-    tool: o.tool === 'convert' ? 'convert' : 'upscale',
+    tool: o.tool === 'convert' || o.tool === 'rembg' ? o.tool : 'upscale',
     model: model.id,
     scale: model.scales.includes(Number(o.scale)) ? Number(o.scale) : model.scales[model.scales.length - 1]!,
     tta: o.tta === true,
@@ -82,11 +84,15 @@ export class Editor {
   private installError: string | null = null
   private gpus: { id: number; name: string }[] | null = null
   private modelDownload: EditorStatus['modelDownload'] = null
+  readonly rembg: BackgroundRemover
 
   constructor(
     private readonly core: Core,
-    private readonly dir: string
-  ) {}
+    private readonly dir: string,
+    rembgDir: string
+  ) {
+    this.rembg = new BackgroundRemover(rembgDir, () => this.emit())
+  }
 
   private get exe(): string {
     return join(this.dir, 'realesrgan-ncnn-vulkan.exe')
@@ -105,6 +111,7 @@ export class Editor {
         installError: this.installError,
         platformOk: process.platform === 'win32'
       },
+      rembg: this.rembg.status(),
       models: UPSCALE_MODELS.filter((m) => m.extra && this.hasModel(m.id)).map((m) => m.id),
       modelDownload: this.modelDownload,
       gpus: this.gpus,
@@ -241,6 +248,7 @@ export class Editor {
     const opts = sanitizeEditorOptions(options)
     if (opts.tool === 'upscale' && !this.installed()) throw new Error('업스케일 엔진을 먼저 받으세요')
     if (opts.tool === 'upscale' && !this.hasModel(opts.model)) throw new Error('고른 업스케일 모델을 먼저 받으세요')
+    if (opts.tool === 'rembg' && !this.rembg.installed()) throw new Error('배경 제거 모델을 먼저 받으세요')
     if (opts.outputMode === 'folder' && !opts.outputDir.trim()) throw new Error('출력 폴더를 고르세요')
     const added: EditorJob[] = []
     for (const path of [...new Set(paths)]) {
@@ -389,7 +397,15 @@ export class Editor {
         rmSync(tmp, { force: true })
       }
     }
-    const format: OutputFormat = o.format === 'original' ? (formatOf(job.path) ?? 'png') : o.format
+    if (job.tool === 'rembg') {
+      job.progress = 10
+      this.emit()
+      pixels = await this.rembg.cut(src)
+      if ((job.status as EditorJob['status']) === 'cancelled') throw new Error('cancelled')
+    }
+    let format: OutputFormat = o.format === 'original' ? (formatOf(job.path) ?? 'png') : o.format
+    // JPEG has no transparency: a cut-out goes to PNG instead.
+    if (job.tool === 'rembg' && format === 'jpeg') format = 'png'
     const transparentLossless = this.core.settings.get().webpTransparentLossless
     const data = await encodeImage(pixels, { format, quality: o.quality, keepMeta: o.keepMeta, transparentLossless }, meta)
 

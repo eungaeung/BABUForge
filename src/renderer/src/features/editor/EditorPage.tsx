@@ -1,13 +1,14 @@
 import { help } from '../../help/content'
 import { FolderOpen, Layers, Redo2, RotateCcw, Save, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { DEFAULT_EDITOR_OPTIONS, UPSCALE_MODELS, type EditorOptions, type EditorStatus, type FormatChoice } from '@shared/editor'
+import { DEFAULT_EDITOR_OPTIONS, TOOL_SUFFIX, UPSCALE_MODELS, type EditorOptions, type EditorStatus, type EditorTool, type FormatChoice } from '@shared/editor'
 import { api, dragImage, droppedImage, fsFileUrl, fsThumbUrl, isImageDrag, onCoreEvent, thumbWidth } from '../../api'
 import { PaintCanvas, type PaintHandle } from './PaintCanvas'
 import { PAINT_TOOLS, PaintOptions, PaintToolbar } from './PaintOptions'
 import { FxOptions } from './FxOptions'
 import type { Fx } from './fx'
 import { UpscaleOptions } from './UpscaleOptions'
+import { RembgOptions } from './RembgOptions'
 import { OutputOptions } from './OutputOptions'
 import { CompareView } from './CompareView'
 import { DirectorPanel, useDirectorChoice } from './DirectorTools'
@@ -28,7 +29,8 @@ interface EditorUi {
   leftCollapsed: boolean
   rightCollapsed: boolean
   recursive: boolean
-  mode: 'upscale' | 'convert' | 'paint' | 'director'
+  /** "일괄 처리" (upscale, background removal, conversion: `EditorOptions.tool`), painting, director tools. */
+  mode: 'process' | 'paint' | 'director'
   listW: number
   paintSuffix: string
   /** How a result is compared with its source in the big view. */
@@ -39,9 +41,16 @@ const RECENT_COLORS = 8
 
 const STATUS_LABEL = { pending: '대기', running: '', done: '완료', failed: '실패', cancelled: '취소' }
 
-/** Editor mode: batch post-processing (upscale, format conversion) of image files. */
+/** The three batch tools share one tab; they differ only in what happens before saving. */
+const PROCESS_TOOLS: { id: EditorTool; label: string; verb: string; mark: string }[] = [
+  { id: 'upscale', label: '업스케일', verb: '업스케일', mark: '⤢' },
+  { id: 'rembg', label: '배경 제거', verb: '배경 제거', mark: '✂' },
+  { id: 'convert', label: '형식 변환', verb: '변환', mark: '⇄' }
+]
+
+/** Editor mode: batch processing of image files (upscale, background removal, conversion), painting, director tools. */
 export function EditorPage({ active }: Props): React.JSX.Element {
-  const [ui, setUi] = useLocal<EditorUi>('babu.editor', { leftW: 340, rightW: 300, leftCollapsed: false, rightCollapsed: false, recursive: false, mode: 'upscale', listW: 150, paintSuffix: '_edit', compare: 'slider' })
+  const [ui, setUi] = useLocal<EditorUi>('babu.editor', { leftW: 340, rightW: 300, leftCollapsed: false, rightCollapsed: false, recursive: false, mode: 'process', listW: 150, paintSuffix: '_edit', compare: 'slider' })
   const [opts, setOpts] = useLocal<EditorOptions>('babu.editor.options', DEFAULT_EDITOR_OPTIONS)
   const [inputs, setInputs] = useState<string[]>([])
   const [status, setStatus] = useState<EditorStatus | null>(null)
@@ -66,12 +75,17 @@ export function EditorPage({ active }: Props): React.JSX.Element {
   const listDrag = useRef<{ x: number; w: number } | null>(null)
   /** Result file → the image it was made from (paint saves, director tools, upscale / convert jobs). */
   const [origins, setOrigins] = useState<Record<string, string>>({})
-  const mode = ui.mode
+  // Saved before the batch tools shared a tab: "upscale" and "convert" were tabs of their own.
+  const mode: EditorUi['mode'] = ui.mode === 'paint' || ui.mode === 'director' ? ui.mode : 'process'
   const setMode = (m: EditorUi['mode']): void => {
     if (m !== 'paint') setFx(null)
     setUi((u) => ({ ...u, mode: m }))
-    if (m === 'upscale') set({ tool: 'upscale', suffix: opts.suffix || '_x{scale}' })
-    if (m === 'convert') set({ tool: 'convert', suffix: opts.suffix === '_x{scale}' ? '' : opts.suffix })
+  }
+  const processTool = PROCESS_TOOLS.find((t) => t.id === opts.tool) ?? PROCESS_TOOLS[0]!
+  /** Picks a batch tool; a name suffix still at another tool's default follows to this one's. */
+  const setProcessTool = (t: EditorTool): void => {
+    const defaults = Object.values(TOOL_SUFFIX)
+    set({ tool: t, suffix: defaults.includes(opts.suffix) ? TOOL_SUFFIX[t] : opts.suffix })
   }
   const setB = (patch: Partial<BrushSettings>): void => setBrush((b) => ({ ...b, ...patch }))
   const set = (patch: Partial<EditorOptions>): void => setOpts((o) => ({ ...o, ...patch }))
@@ -215,7 +229,8 @@ export function EditorPage({ active }: Props): React.JSX.Element {
 
   const engine = status?.engine
   const modelReady = !model.extra || !!status?.models.includes(model.id)
-  const needsEngine = mode === 'upscale' && (!engine?.installed || !modelReady)
+  const needsEngine =
+    mode === 'process' && ((opts.tool === 'upscale' && (!engine?.installed || !modelReady)) || (opts.tool === 'rembg' && !status?.rembg.installed))
   const jobs = status?.jobs ?? []
   const activeJobs = jobs.filter((j) => j.status === 'pending' || j.status === 'running')
   const beforeOf = (p: string): string | undefined => origins[p] ?? jobs.find((j) => j.outputPath === p)?.path
@@ -258,11 +273,8 @@ export function EditorPage({ active }: Props): React.JSX.Element {
       >
         <div className="editor-opts">
           <div className="segmented">
-            <button {...help('editor.upscale')} className={mode === 'upscale' ? 'seg active' : 'seg'} onClick={() => setMode('upscale')}>
-              업스케일
-            </button>
-            <button {...help('editor.convert')} className={mode === 'convert' ? 'seg active' : 'seg'} onClick={() => setMode('convert')}>
-              형식 변환
+            <button {...help('editor.process')} className={mode === 'process' ? 'seg active' : 'seg'} onClick={() => setMode('process')}>
+              일괄 처리
             </button>
             <button {...help('editor.paint')} className={mode === 'paint' ? 'seg active' : 'seg'} onClick={() => setMode('paint')}>
               그림
@@ -293,12 +305,38 @@ export function EditorPage({ active }: Props): React.JSX.Element {
             </PaintOptions>
           )}
 
-          {mode === 'upscale' && <UpscaleOptions opts={opts} set={set} status={status} model={model} scale={scale} modelReady={modelReady} fail={fail} previewPath={current} />}
+          {mode === 'process' && (
+            <div className="process-tools" role="radiogroup" aria-label="처리 방법">
+              {PROCESS_TOOLS.map((t) => (
+                <button
+                  key={t.id}
+                  {...help(`editor.${t.id}`)}
+                  role="radio"
+                  aria-checked={opts.tool === t.id}
+                  className={opts.tool === t.id ? 'process-tool active' : 'process-tool'}
+                  onClick={() => setProcessTool(t.id)}
+                >
+                  <span aria-hidden>{t.mark}</span> {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {mode === 'process' && opts.tool === 'upscale' && (
+            <UpscaleOptions opts={opts} set={set} status={status} model={model} scale={scale} modelReady={modelReady} fail={fail} previewPath={current} />
+          )}
+          {mode === 'process' && opts.tool === 'rembg' && <RembgOptions status={status} format={opts.format} fail={fail} />}
+          {mode === 'process' && opts.tool === 'convert' && (
+            <section className="opt-group">
+              <h3>형식 변환</h3>
+              <p className="note">그림은 그대로 두고 아래 출력 형식·품질·메타데이터 설정대로 다시 저장합니다.</p>
+            </section>
+          )}
 
           <OutputOptions
             opts={opts}
             set={set}
-            mode={mode}
+            mode={mode === 'process' ? opts.tool : mode}
             scale={scale}
             paintSuffix={ui.paintSuffix}
             onPaintSuffix={(paintSuffix) => setUi((u) => ({ ...u, paintSuffix }))}
@@ -357,10 +395,10 @@ export function EditorPage({ active }: Props): React.JSX.Element {
           ) : (
             <>
               <button className="ghost" onClick={() => run(true)} disabled={!current || needsEngine} title="크게 보고 있는 이미지 한 장만">
-                {mode === 'upscale' ? '이 이미지만 업스케일' : '이 이미지만 변환'}
+                이 이미지만 {processTool.verb}
               </button>
               <button {...help('editor.runAll')} className="primary" onClick={() => run()} disabled={!inputs.length || needsEngine}>
-                {mode === 'upscale' ? `${inputs.length}장 전부 업스케일` : `${inputs.length}장 전부 변환`}
+                {inputs.length}장 전부 {processTool.verb}
               </button>
             </>
           )}
@@ -516,7 +554,7 @@ export function EditorPage({ active }: Props): React.JSX.Element {
               )}
               <div className="row spread">
                 <span className="job-name" title={j.path}>
-                  {j.tool === 'upscale' ? '⤢' : '⇄'} {j.name}
+                  {PROCESS_TOOLS.find((t) => t.id === j.tool)?.mark ?? '⇄'} {j.name}
                 </span>
                 <span className="muted">{j.status === 'running' ? `${Math.round(j.progress)}%` : STATUS_LABEL[j.status]}</span>
               </div>

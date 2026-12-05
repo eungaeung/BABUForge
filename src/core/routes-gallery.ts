@@ -405,7 +405,10 @@ export function galleryRoutes(app: Hono, core: Core): (path: string) => boolean 
     const b = (await c.req.json()) as { path?: unknown }
     const path = typeof b.path === 'string' ? b.path : ''
     if (!allowed(path) || !existsSync(path)) return c.json({ error: '파일을 찾을 수 없습니다' }, 404)
-    return c.json(parseNaiMetadata(await readImageText(readFileSync(path))))
+    const fromFile = await readImageText(readFileSync(path))
+    const known = fromFile['Comment'] ? null : core.images.byPath(path)
+    const kept = known ? core.images.storedMeta(known.id) : null
+    return c.json(parseNaiMetadata(kept ?? fromFile))
   })
 
   /** An image dropped from outside: copied into the external folder and added to the library. */
@@ -490,6 +493,15 @@ export function galleryRoutes(app: Hono, core: Core): (path: string) => boolean 
     }
   })
   app.post('/api/editor/gpus', async (c) => c.json(await core.editor.probeGpus()))
+  /** Downloads the background removal model (once). */
+  app.post('/api/editor/rembg/install', async (c) => {
+    try {
+      await core.editor.rembg.install()
+      return c.json(core.editor.status())
+    } catch (err) {
+      return c.json({ error: (err as Error).message }, 400)
+    }
+  })
 
   /** Upscales a small square of one image with a model, to compare models before running. */
   app.post('/api/editor/preview', async (c) => {

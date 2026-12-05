@@ -220,6 +220,7 @@ export const api = {
   fsMetadata: (path: string) => request<ParsedMetadata>('POST', '/api/fs/metadata', { path }),
   editorStatus: () => request<EditorStatus>('GET', '/api/editor'),
   installEngine: () => request<EditorStatus>('POST', '/api/editor/install'),
+  installRembg: () => request<EditorStatus>('POST', '/api/editor/rembg/install'),
   probeGpus: () => request<{ id: number; name: string }[]>('POST', '/api/editor/gpus'),
   /** A small square of `path` upscaled with the model, next to the square as it is. */
   upscalePreview: (path: string, opts: { model: string; scale: number; gpu: number }) =>

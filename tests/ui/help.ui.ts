@@ -131,7 +131,12 @@ describe('every control has help', () => {
     await tab('메인')
     await open().locator('.history .thumb').first().click({ button: 'right' })
     await app.page.locator('.context-menu').getByText('편집기로 보내기').click()
-    for (const mode of ['업스케일', '형식 변환', '디렉터', '그림']) {
+    await open().getByRole('button', { name: '일괄 처리', exact: true }).click()
+    for (const tool of ['업스케일', '배경 제거', '형식 변환']) {
+      await open().getByRole('radio', { name: tool, exact: true }).click()
+      expect([tool, await missing()]).toEqual([tool, []])
+    }
+    for (const mode of ['디렉터', '그림']) {
       await open().getByRole('button', { name: mode, exact: true }).click()
       expect([mode, await missing()]).toEqual([mode, []])
     }
@@ -234,7 +239,8 @@ describe('the help window', () => {
 
   it('also explains buttons that are switched off', async () => {
     await tab('편집기')
-    await open().getByRole('button', { name: '형식 변환', exact: true }).click()
+    await open().getByRole('button', { name: '일괄 처리', exact: true }).click()
+    await open().getByRole('radio', { name: '형식 변환', exact: true }).click()
     await open().getByRole('button', { name: '목록 비우기' }).click()
     const off = open().getByRole('button', { name: '0장 전부 변환' })
     expect(await off.isDisabled()).toBe(true)

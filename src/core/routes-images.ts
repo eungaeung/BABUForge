@@ -12,9 +12,13 @@ export function imageRoutes(app: Hono, core: Core): void {
   app.get('/api/images/:id/metadata', async (c) => {
     const rec = record(c.req.param('id'))
     if (!rec) return c.json({ error: '이미지를 찾을 수 없습니다' }, 404)
+    // Saved without its generation data: the copy the app kept.
+    const kept = core.images.storedMeta(rec.id)
     try {
-      return c.json(parseNaiMetadata(await readImageText(await readFile(rec.path))))
+      const fromFile = await readImageText(await readFile(rec.path))
+      return c.json(parseNaiMetadata(kept && !fromFile['Comment'] ? kept : fromFile))
     } catch {
+      if (kept) return c.json(parseNaiMetadata(kept))
       return c.json({ error: '파일을 읽지 못했습니다' }, 410)
     }
   })

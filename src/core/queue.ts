@@ -586,9 +586,13 @@ export class GenerationQueue {
         }
         let file: Uint8Array = image
         let ext = '.png'
+        const keepMeta = !s.stripMetadata
         if (s.saveFormat === 'webp') {
-          file = await encodeImage(Buffer.from(image), { format: 'webp', quality: s.saveQuality, keepMeta: true, transparentLossless: s.webpTransparentLossless }, readPngText(png))
+          file = await encodeImage(Buffer.from(image), { format: 'webp', quality: s.saveQuality, keepMeta, transparentLossless: s.webpTransparentLossless }, readPngText(png))
           ext = '.webp'
+        } else if (!keepMeta) {
+          // Re-encoding drops every text chunk and clears data hidden in the alpha channel.
+          file = await encodeImage(Buffer.from(image), { format: 'png', quality: 100, keepMeta: false })
         }
         // Scene images go straight into the scene folder; others into a dated subfolder.
         const dir =
@@ -605,7 +609,8 @@ export class GenerationQueue {
           params: { ...params, seed },
           payload: compactPayload(payload),
           requestHash: hash,
-          sceneId: job.sceneId ?? null
+          sceneId: job.sceneId ?? null,
+          ...(keepMeta ? {} : { meta: readPngText(png) })
         })
         job.done++
         this.deps.rotation?.used()

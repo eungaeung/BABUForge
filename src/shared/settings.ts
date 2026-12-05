@@ -46,6 +46,11 @@ export interface AppSettings {
    * leaves noise in the colours hidden under clear pixels, which shows when the image is inpainted.
    */
   webpTransparentLossless: boolean
+  /**
+   * Generated images are saved without their generation data (prompt, settings, seed): no PNG text,
+   * no WebP EXIF, nothing hidden in the alpha channel. The app keeps a copy for its own viewer.
+   */
+  stripMetadata: boolean
   /** Keep the prompt and settings in files written by "다른 이름으로 저장" and zip export. */
   exportKeepMeta: boolean
   /** Extra folders listed with the Main save folder in the Library. One of them can be the save target. */
@@ -119,6 +124,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   saveFormat: 'png',
   saveQuality: 90,
   webpTransparentLossless: true,
+  stripMetadata: false,
   exportKeepMeta: true,
   mainFolders: [],
   breakShortOn: false,

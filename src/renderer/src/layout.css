@@ -450,16 +450,35 @@ button.icon:hover:not(:disabled) {
   font-size: 12px;
 }
 
+.history-size label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .history-size input {
   flex: 1;
   min-width: 0;
 }
 
-.history .thumbs {
+.history .thumbs-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 0 10px 10px;
-  align-content: start;
+}
+
+/*
+ * Folded: each row shows the top 40% of its thumbnails and the next row covers the rest. A
+ * percentage margin of a grid item counts from its column's width; a thumbnail is 1.5 widths tall,
+ * so -90% leaves 0.6 widths, 40% of it. Nothing is lifted to the front: a lifted thumbnail would
+ * cover the rows below it and keep them from being clicked.
+ */
+.history .thumbs.folded .thumb {
+  margin-bottom: -90%;
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.18);
 }
 
 .thumb {
@@ -2396,14 +2415,44 @@ input[type='color'] {
 
 .editor-opts > .segmented {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .editor-opts > .segmented .seg {
   white-space: nowrap;
   padding-left: 2px;
   padding-right: 2px;
+}
+
+/* The batch tools inside "일괄 처리": a second, lighter row under the tabs. */
+.process-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: -6px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.process-tool {
+  padding: 6px 2px;
+  white-space: nowrap;
   font-size: 13px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+.process-tool:hover {
+  color: var(--text);
+}
+
+.process-tool.active {
+  background: var(--surface);
+  color: var(--accent-2-fg);
+  border-color: color-mix(in srgb, var(--accent-2) 45%, transparent);
+  font-weight: 600;
 }
 
 /* Character positions */
